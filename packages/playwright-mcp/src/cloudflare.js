@@ -42,7 +42,9 @@ async function inspect(page) {
   const frame = challengeFrame(page);
   return {
     title,
-    challenged: CHALLENGE_RE.test(title) || CHALLENGE_RE.test(body) || !!frame,
+    // A Turnstile iframe alone is not a challenge: normal pages embed widgets
+    // (login, comments). Only the interstitial text means "blocked by CF".
+    challenged: CHALLENGE_RE.test(title) || CHALLENGE_RE.test(body),
     blocked: BLOCK_RE.test(body) && !frame,
     frame,
   };
@@ -56,16 +58,8 @@ async function checkboxBox(frame) {
     const box = await loc.boundingBox().catch(() => null);
     if (box && box.width > 4 && box.height > 4) return { box, sel, loc };
   }
-  const feEl = await frame.frameElement().catch(() => null);
-  const fe = feEl ? await feEl.boundingBox().catch(() => null) : null;
-  if (fe) {
-    // Fallback: the checkbox sits at the left of the widget.
-    return {
-      box: { x: fe.x + 8, y: fe.y + fe.height / 2 - 10, width: 28, height: 20 },
-      sel: 'frame-offset',
-      loc: null,
-    };
-  }
+  // No blind coordinate fallback: clicking empty widget space is a strong bot
+  // signal. Wait for the checkbox to render instead.
   return null;
 }
 

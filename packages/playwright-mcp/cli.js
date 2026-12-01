@@ -18,6 +18,7 @@
 require('./playwright-extra-setup');
 require('./src/override-browser-type');
 require('./src/override-mouse-tools');
+require('./src/override-cloudflare');
 
 
 const { program } = require('patchright-core/lib/utilsBundle');
